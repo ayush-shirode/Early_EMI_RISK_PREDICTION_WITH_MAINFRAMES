@@ -1,5 +1,7 @@
       *----------------------------------------------------------------*
-      * SCOREREC - MODEL SCORE WRITTEN BACK FROM PYTHON                 *
+      * SCOREREC - DAILY SCORE FROM EWSSCORE (OR THE OFF-HOST MODEL)  *
+      *  SC-REASONS  3 REASON CODES, E.G. H14L03H22: H/L = FEATURE     *
+      *              VALUE HIGH/LOW, NN = FEATURE NUMBER (PARMLIB)     *
       *            DSN: EWS.SCORES     RECFM=FB  LRECL=80               *
       *----------------------------------------------------------------*
        01  SCORE-REC.
@@ -13,4 +15,5 @@
            05  SC-ACTION             PIC X(4).
            05  SC-TOP-FACTOR         PIC X(30).
            05  SC-TOTAL-EMI          PIC 9(7)V99.
-           05  FILLER                PIC X(10).
+           05  SC-REASONS            PIC X(9).
+           05  FILLER                PIC X.

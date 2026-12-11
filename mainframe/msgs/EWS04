@@ -1,0 +1,8 @@
+EWS040 'VSAM LOOKUP COMPLETE' .ALARM=NO
+'Key &VCUSTID read from CUSTKSDS/SCORKSDS via &VMODE.'
+
+EWS041 'KEY NOT FOUND' .ALARM=NO
+'Customer &VCUSTID was not found in CUSTKSDS or SCORKSDS.'
+
+EWS042 'NO REPORT DATA' .ALARM=YES
+'Run EWSBATCH and EWSRPTJ first; report data set not found.'

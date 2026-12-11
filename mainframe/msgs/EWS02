@@ -1,0 +1,11 @@
+EWS020 'JOB SUBMITTED' .ALARM=NO
+'Job &EWSJNAM submitted to JES2 (&EWSMSG).'
+
+EWS021 'JOB PURGED' .ALARM=NO
+'Purge request sent to SDSF for &JNAME (&JID).'
+
+EWS022 'ACTION CANCELLED' .ALARM=NO
+'Operation cancelled by operator.'
+
+EWS023 'SDSF NOT AVAILABLE' .ALARM=YES
+'SDSF REXX interface failed: &EWSMSG.'

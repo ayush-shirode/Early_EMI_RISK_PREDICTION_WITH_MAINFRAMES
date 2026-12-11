@@ -1,0 +1,25 @@
+)ATTR DEFAULT(%+_)
+  % TYPE(TEXT)   INTENS(HIGH) COLOR(WHITE)
+  + TYPE(TEXT)   INTENS(LOW)  COLOR(TURQ)
+  _ TYPE(INPUT)  INTENS(HIGH) COLOR(GREEN) CAPS(ON)
+  @ TYPE(OUTPUT) INTENS(LOW)  COLOR(WHITE)
+  # TYPE(OUTPUT) INTENS(HIGH) COLOR(YELLOW)
+)BODY EXPAND(\\)
+%EWSALRT -\-\- OPTION A: ALERT CENTER -\-\- &ZSYSID
+%COMMAND ===>_ZCMD                                         %SCROLL ===>_ZSCR +
++  View:#AVIEW    + Alerts:#ANUM + ESC:@ANESC+ DUE:@ANDUE+ MISS:@ANMISS+
++  Email:#AEMLST                    + Queued mails:@ANQ  + Sent:@ANS   +
++  Line:%V+view mail %S+TSO SEND to RM %C+customer (Option 8)
++  Cmds:%TODAY ALL HIGH QUEUED OUTBOX RESEND+
+%Cmd Customer Type Date     Tier   Prob   Chan Sts Cnt  Subject
+)MODEL
+_Z  @ACUST   @ATYP@ADT     #ATIER @APROB @ACHN@AS @ACNT @ASUBJ
+)INIT
+  .HELP = EWSTUTOR
+  .ZVARS = '(ASEL)'
+  &ASEL = ' '
+  IF (&ZSCR = ' ')
+    &ZSCR = 'PAGE'
+)PROC
+  VER(&ASEL,LIST,V,S,C,' ')
+)END

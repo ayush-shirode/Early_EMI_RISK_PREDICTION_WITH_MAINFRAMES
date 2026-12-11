@@ -1,0 +1,11 @@
+EWS010 'BROWSE COMPLETED' .ALARM=NO
+'Data set &EWSTGT opened in native ISPF BROWSE.'
+
+EWS011 'RECORD COUNT COMPLETE' .ALARM=NO
+'&EWSTGT contains &EWSCNT records.'
+
+EWS012 'DATASET NOT FOUND' .ALARM=YES
+'&EWSTGT is not cataloged or cannot be allocated.'
+
+EWS013 'NO DATASETS MATCHED' .ALARM=NO
+'No cataloged data sets matched pattern &DSPAT..'

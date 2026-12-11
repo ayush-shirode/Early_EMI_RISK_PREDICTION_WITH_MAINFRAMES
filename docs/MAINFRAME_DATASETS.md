@@ -10,7 +10,7 @@ There is no relational database on the mainframe side. The data is stored the wa
 | Record format | **FB** fixed blocked (most), **VB** variable blocked (the CSV), **FBA** fixed with ASA print control (the report), **U** undefined (load modules) |
 | Record length (LRECL) | 80, 100, 120, 200 bytes for FB; up to 1024 for VB; 133 for the print report |
 | Block size | `BLKSIZE=0` in JCL, so z/OS picks the optimal block size (e.g. 27,920 for LRECL 80) |
-| "Schema" | COBOL copybooks in `mainframe/copybooks/` (and `Z72230.EWS.CPY`), mirrored in Python by `ml/layouts.py` |
+| "Schema" | COBOL copybooks in `mainframe/copybooks/` (and `Z72230.EWS.CPY`), mirrored in Python by `earlier_python_implementation/ml/layouts.py` |
 | "Keys" / ordering | Sequential files have no index: they are sorted by DFSORT on the key fields and processed sequentially, matching on the keys. The two KSDS have a real index on the 8-byte customer ID. |
 | Character set | EBCDIC IBM-1047 on z/OS, ASCII locally (converted by z/OSMF on transfer) |
 | Numbers | Zoned decimal `PIC 9(n)V99`: digits as characters with an *implied* decimal point (`000004530000` = 45,300.00). No signs. |
@@ -31,7 +31,7 @@ All project data sets start with the high-level qualifier `Z72230` (the z/OS use
 | `Z72230.EWS.JCL` | FB 80 | `EWSBATCH`, `EWSCOMP`, `EWSRPTJ` | Setup |
 | `Z72230.EWS.CPY` | FB 80 | `CUSTREC`, `LOANREC`, `REPAYREC`, `TXNREC`, `FEATREC`, `SCOREREC`, `REJREC`, `CTLREC` | Setup |
 | `Z72230.EWS.CNTL` | FB 80 | `SRTCUST`, `SRTLOAN`, `SRTREPAY`, `SRTTXN`, `FEAT2CSV`, `SRTSCORE` | Setup |
-| `Z72230.EWS.REXX` | FB 80 | `EWSRECON` | Setup |
+| `Z72230.EWS.REXX` | FB 80 | ISPF dialog execs | Setup |
 | `Z72230.CBL` (existing) | FB 80 | `EWSVCUST`, `EWSVLOAN`, `EWSMATCH`, `EWSRPT` (your other members are untouched) | Setup |
 | `Z72230.LOAD` (existing) | U | load modules of the 4 programs | `EWSCOMP` (binder) |
 
@@ -74,7 +74,7 @@ All project data sets start with the high-level qualifier `Z72230` (the z/OS use
 
 | Cluster | Components | Layout | Records | Created / updated by | Read by |
 |---|---|---|---|---|---|
-| `Z72230.EWS.CUSTKSDS` | `.DATA`, `.INDEX` | CUSTREC (100) | one per valid customer (1,475) | **EWSBATCH STEP055** (IDCAMS `DELETE`, `DEFINE CLUSTER`, `REPRO` from `CUST.VALID`), rebuilt every run | **EWSRPT** (random `READ` for the customer name), REXX EWSRECON (`LISTCAT` count), operator lookup |
+| `Z72230.EWS.CUSTKSDS` | `.DATA`, `.INDEX` | CUSTREC (100) | one per valid customer (1,475) | **EWSBATCH STEP055** (IDCAMS `DELETE`, `DEFINE CLUSTER`, `REPRO` from `CUST.VALID`), rebuilt every run | **EWSRPT** (random `READ` for the customer name), EWSRECON (sequential count), operator lookup |
 | `Z72230.EWS.SCORKSDS` | `.DATA`, `.INDEX` | SCOREVS (100) | one per customer ever scored (1,054) | **EWSRPTJ STEP006** defines it once; **EWSSUPD** updates it in place on every scoring run (`READ` by key, then `REWRITE` or `WRITE`) | operator lookup (TUI option 8, dashboard customer page, `GET /customers/{id}/vsam`) |
 
 Both are defined with `INDEXED KEYS(8 0) RECORDSIZE(100 100) TRACKS(15 5) SHAREOPTIONS(2 3)`; SMS places them (storage class `ZXPS`, data class `ZXPDX`, volume `ZXPC02` on this system) and they are catalogued in `CATALOG.ZOSO`. The CI size is 512 for the data and 6,144 for the index. `CUSTKSDS` has `FREESPACE(10 10)`, `SCORKSDS` `FREESPACE(20 10)` because new customers are inserted between existing keys. Qualifiers are at most 8 characters (`SCOREKSDS` would be rejected with `IEF642I`, which is why the name is `SCORKSDS`).
@@ -153,7 +153,7 @@ Positions are 1-based, as DFSORT uses them. `9(7)V99` means 9 stored digits with
 
 ### FEATREC — ML features (LRECL 200)
 
-Numeric fields are **numeric-edited** (`ZZ9.99`, `-ZZZ9.99`), so the record is readable and DFSORT can build the CSV by copying characters. Field order equals the CSV column order (`ml/layouts.py: FEATURE_FIELDS`).
+Numeric fields are **numeric-edited** (`ZZ9.99`, `-ZZZ9.99`), so the record is readable and DFSORT can build the CSV by copying characters. Field order equals the CSV column order (`earlier_python_implementation/ml/layouts.py: FEATURE_FIELDS`).
 
 | Pos | Len | Field / CSV column | PIC |
 |---|---|---|---|
@@ -188,7 +188,7 @@ Numeric fields are **numeric-edited** (`ZZ9.99`, `-ZZZ9.99`), so the record is r
 | 145 | 1 | label_stress_90d | X (`0`/`1` in TRAIN mode, blank in SCORE mode) |
 | 146 | 55 | FILLER | |
 
-What each feature means is in [ML_MODEL.md](ML_MODEL.md#2-features).
+What each feature means is in [ML_MODEL.md](../earlier_python_implementation/docs/ML_MODEL.md#2-features).
 
 ### SCOREREC — scores written back (LRECL 80)
 
@@ -264,7 +264,7 @@ local generator ──► CUSTMAST LOANMAST REPAYHST TXNSUMM
                                           ▼
                                        FEATURES ─► DFSORT ─► FEATCSV ──────────► Python model
                                           │                                       │
-                       CTLTOT ──► REXX EWSRECON ─► RUNCTL ──────────────────────► gate (STATUS=OK)
+                       CTLTOT ──► COBOL EWSRECON ► RUNCTL ──────────────────────► gate (STATUS=OK)
                                                                                   ▼
                                     RISKRPT ◄── EWSRPT ◄── DFSORT ◄── SCORES ◄─── upload (z/OSMF)
                                                                        └──► EWSSUPD (READ/REWRITE/WRITE) ──► VSAM KSDS SCORKSDS

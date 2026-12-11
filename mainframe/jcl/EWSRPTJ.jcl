@@ -1,4 +1,4 @@
-//EWSRPTJ  JOB CLASS=7,MSGLEVEL=(1,1)
+//EWSRPTJ  JOB CLASS=7,MSGLEVEL=(1,0)
 //*-------------------------------------------------------------------
 //* EWSRPTJ - PRINT THE EARLY INTERVENTION LIST FROM THE MODEL SCORES
 //*           THAT THE BACKEND WROTE BACK TO &SYSUID..EWS.SCORES

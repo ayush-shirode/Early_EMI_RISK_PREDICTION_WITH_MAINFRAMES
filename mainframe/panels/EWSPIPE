@@ -1,0 +1,29 @@
+)ATTR DEFAULT(%+_)
+  % TYPE(TEXT)   INTENS(HIGH) COLOR(WHITE)
+  + TYPE(TEXT)   INTENS(LOW)  COLOR(TURQ)
+  _ TYPE(INPUT)  INTENS(HIGH) COLOR(GREEN) CAPS(ON)
+  @ TYPE(OUTPUT) INTENS(LOW)  COLOR(WHITE)
+  # TYPE(OUTPUT) INTENS(HIGH) COLOR(YELLOW)
+)BODY EXPAND(\\)
+%EWSPIPE -\-\- BATCH PIPELINE & JCL SUBMISSION -\-\- &ZSYSID
+%COMMAND ===>_ZCMD                                         %SCROLL ===>_ZSCR +
++  Default AS-OF:#EWSASOF +  MODE:#EWSMODE +  Simulated date:#SDATE   +
+%
++  %1 +COMPILE   +Submit EWSCOMP (compile all COBOL programs)
++  %2 +BATCH     +Tailor & submit EWSBATCH (features at the default AS-OF)
++  %3 +TRAIN     +Train the COBOL model (EWSTRNJ, as in Option 9)
++  %4 +REPORT    +Tailor & submit EWSRPTJ (SCORKSDS update + RISKRPT)
++  %5 +DAY       +Simulate the next day end to end (EWSDAILY, waits)
++  Line cmd: %S+=Steps/Spool  |  Type 1-5 on COMMAND or select job below:
+%
+%Cmd Jobname  JobID    Status    RetCode      Submitted / Info
+%--- -------- -------- --------- ------------ -------------------------------
+)MODEL
+_Z  #PJOB     @PJID    @PSTAT    #PRC         @PINFO
+)INIT
+  .HELP = EWSTUTOR
+  .ZVARS = '(ZSEL)'
+  &ZSEL = ' '
+)PROC
+  VER(&ZSEL,LIST,S,' ')
+)END

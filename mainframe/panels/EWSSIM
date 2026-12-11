@@ -1,0 +1,42 @@
+)ATTR DEFAULT(%+_)
+  % TYPE(TEXT)   INTENS(HIGH) COLOR(WHITE)
+  + TYPE(TEXT)   INTENS(LOW)  COLOR(TURQ)
+  _ TYPE(INPUT)  INTENS(HIGH) COLOR(GREEN) CAPS(ON)
+  @ TYPE(OUTPUT) INTENS(LOW)  COLOR(WHITE)
+  # TYPE(OUTPUT) INTENS(HIGH) COLOR(YELLOW)
+  ! TYPE(OUTPUT) INTENS(HIGH) COLOR(RED)
+)BODY EXPAND(\\)
+%EWSSIM -\-\- OPTION 9: SIMULATED BANK -\-\- &ZSYSID
+%COMMAND ===>_ZCMD                                                           +
+%--- SIMULATION CLOCK (EWS.SIMCLOCK) ----------------------------------------
++  Simulated date:#SDATE   + Day:#SDAY + Customers:@SCUSTS + Seed:@SSEEDC   +
++  First sim day :@SSTARTC + Last job:@SLASTJ  +
+%--- MODEL (PARMLIB(MODEL)) AND LATEST SCORES -------------------------------
++  Model:@SMODEL          + Test AUC:#SMAUC  + Training rows:@SMROWS   +
++  Scored:@SSCORED + HIGH:!SHIGH  + MEDIUM:#SMED   + LOW:@SLOW    +
++  Alerts on the latest day:#SALERTS +
+%--- ACTIONS (TYPE ON THE COMMAND LINE) -------------------------------------
+%  INIT  +New bank  Seed===>_ISEED    +Customers===>_ICUST+Start===>_ISTART  +
+%  TRAIN +Train the COBOL model on 3 as-of dates before the clock (EWSTRNJ)
+%  RUN   +Simulate ===>_IDAYS+day(s), one EWSDAILY job per day
+%  DAY   +Simulate the next day only
+%  SCEN  +Edit the stress scenarios PARMLIB(SCENARIO)
+%  EVENTS+Browse the latest day's account events (DAYTXN)
+%  REPORT+Browse the latest risk report (RISKRPT)
+%--- ACTIVE SCENARIOS -------------------------------------------------------
+@SCN1                                                                        +
+@SCN2                                                                        +
+@SCN3                                                                        +
+)INIT
+  .HELP = EWSTUTOR
+)PROC
+  IF (&ISEED NE ' ')
+    VER(&ISEED,NUM)
+  IF (&ICUST NE ' ')
+    VER(&ICUST,NUM)
+  IF (&ISTART NE ' ')
+    VER(&ISTART,NUM)
+    VER(&ISTART,LEN,EQ,8)
+  IF (&IDAYS NE ' ')
+    VER(&IDAYS,NUM)
+)END

@@ -1,0 +1,32 @@
+)ATTR DEFAULT(%+_)
+  % TYPE(TEXT)   INTENS(HIGH) COLOR(WHITE)
+  + TYPE(TEXT)   INTENS(LOW)  COLOR(TURQ)
+  _ TYPE(INPUT)  INTENS(HIGH) COLOR(GREEN) CAPS(ON)
+  @ TYPE(OUTPUT) INTENS(LOW)  COLOR(WHITE)
+  # TYPE(OUTPUT) INTENS(HIGH) COLOR(YELLOW)
+)BODY EXPAND(\\)
+%EWSSYS -\-\- Z/OS ENVIRONMENT & SYSTEM MONITOR -\-\- &ZSYSID
+%COMMAND ===>_ZCMD                                                           +
+%--- MVS / TSO / ISPF ENVIRONMENT --------------------------------------------+
++  SYSNAME  :@SYSNAME   +  z/OS Release:@ZOSREL             +  User:@ZUSER    +
++  SYSPLEX  :@SYSPLEX   +  ISPF Version:@ZISPFV             +  HLQ :@EWSHLQ   +
++  Julian   :@ZJDATE    +  Clock       :@ZTIME              +
+%--- EWS LIBRARIES & DATASETS (SYSDSN CHECK) ---------------------------------+
++  EWS.JCL  :@STJCL     +  EWS.CPY  :@STCPY     +  EWS.CNTL  :@STCNTL    +
++  EWS.REXX :@STREXX    +  CBL      :@STCBL     +  LOAD      :@STLOAD    +
++  EWS.PANEL:@STPAN     +  PARMLIB  :@STPARM    +  CONTACT   :@STCONT    +
++  CUSTKSDS :@STCUSTK   +  SCORKSDS :@STSCORK   +  ALERTKS   :@STALRTK   +
+%--- MAINFRAME-NATIVE CAPABILITIES (LAST PROBE) ------------------------------+
++  Probed   :@PRBDATE            +  TSO SEND :@PRBSEND                       +
++  SDSF REXX:@PRBSDSF                                                        +
++  CSSMTP   :#PRBSMTP                                                        +
++  IBM MQ   :@PRBMQ                    +  CICS:@PRBCICS                      +
++  Email cfg:#PRBMAIL                                                        +
++  USS      :@PRBUSS                                                         +
+%
++  Commands:%REFRESH  PROBE+(checks) %PROBEJ+(checks + batch job EWSPROBJ)
++           %DEFS+(define PARMLIB, CONTACT, SIMSTATE, GDGs, ALERTKS)  F3=END
+)INIT
+  .HELP = EWSTUTOR
+)PROC
+)END

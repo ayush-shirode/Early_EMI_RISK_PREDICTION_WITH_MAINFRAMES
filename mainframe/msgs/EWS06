@@ -1,0 +1,20 @@
+EWS060 'SIMULATION STARTED' .ALARM=NO
+'Running &SNDAYS day(s) from &SDATE, one EWSDAILY job per day.'
+
+EWS061 'SIMULATION DONE' .ALARM=NO
+'Simulated &SNDONE day(s); clock is now &SDATE. Last job &EWSJNAM &EWSMSG.'
+
+EWS062 'DAY FAILED' .ALARM=YES
+'Job &EWSJNAM ended &EWSMSG; simulation stopped. Check it in Option 3.'
+
+EWS063 'NO SIMULATED BANK' .ALARM=YES
+'EWS.SIMCLOCK not found: enter INIT to build the simulated bank first.'
+
+EWS064 'NO MODEL' .ALARM=YES
+'PARMLIB(MODEL) not found: enter TRAIN (job EWSTRNJ) before running days.'
+
+EWS065 'INVALID INPUT' .ALARM=YES
+'&EWSMSG'
+
+EWS066 'WAIT TIMED OUT' .ALARM=YES
+'Job &EWSJNAM still not finished after 15 minutes; check Option 3.'

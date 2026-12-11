@@ -1,0 +1,14 @@
+EWS070 'MAIL NOT IN OUTBOX' .ALARM=NO
+'Only the latest day DUE/ESC mails to consenting customers are in MAILOUT.'
+
+EWS071 'SENT TO RM' .ALARM=NO
+'TSO SEND to &ARM for &ACUST ended RC=&ERC (only seen while logged on).'
+
+EWS072 'EMAIL IS OFF' .ALARM=YES
+'EMAIL=N in PARMLIB(ALERTCFG) (CSSMTP not active?); mails stay queued.'
+
+EWS073 'NO ALERTS' .ALARM=NO
+'No alerts in this view yet: run a simulated day in Option 9.'
+
+EWS074 'SETTINGS SAVED' .ALARM=NO
+'Profile saved and PARMLIB(ALERTCFG) rewritten (&EWSMSG).'

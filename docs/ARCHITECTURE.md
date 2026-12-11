@@ -28,20 +28,20 @@
 
 | Layer | Technology | Code |
 |---|---|---|
-| UI | Next.js 14.2 (App Router), React 18, Tailwind, Recharts | `dashboard/` |
-| API | FastAPI + Uvicorn (Python 3.11) | `api/main.py` |
-| Orchestration | Python threads, SQLite | `pipeline/runner.py`, `pipeline/actions.py`, `pipeline/db.py` |
-| Mainframe access | own z/OSMF REST client (`requests`); SSH channel (`paramiko`) + agent on USS | `pipeline/zos.py`, `pipeline/uss.py`, `mainframe/uss/ewsagent.py` |
-| Operator console | Textual (terminal UI) | `tui/` |
+| UI | Next.js 14.2 (App Router), React 18, Tailwind, Recharts | `earlier_python_implementation/dashboard/` |
+| API | FastAPI + Uvicorn (Python 3.11) | `earlier_python_implementation/api/main.py` |
+| Orchestration | Python threads, SQLite | `earlier_python_implementation/pipeline/runner.py`, `earlier_python_implementation/pipeline/actions.py`, `earlier_python_implementation/pipeline/db.py` |
+| Mainframe access | own z/OSMF REST client (`requests`); SSH channel (`paramiko`) + agent on USS | `earlier_python_implementation/pipeline/zos.py`, `earlier_python_implementation/pipeline/uss.py`, `earlier_python_implementation/uss/ewsagent.py` |
+| Operator console | Textual (terminal UI) | `earlier_python_implementation/tui/` |
 | Mainframe processing | JCL, DFSORT/ICETOOL, Enterprise COBOL 6.5, REXX | `mainframe/` |
-| ML | pandas, scikit-learn, XGBoost, SHAP | `ml/` |
+| ML | pandas, scikit-learn, XGBoost, SHAP | `earlier_python_implementation/ml/` |
 
 ## 2. The two stores
 
 | Store | What lives there | Role |
 |---|---|---|
 | **z/OS data sets** (`Z72230.EWS.*`) | Input master files, intermediate sorted/validated files, features, rejects, control totals, scores, report | **System of record**. All data preparation happens here. See [MAINFRAME_DATASETS.md](MAINFRAME_DATASETS.md). |
-| **SQLite** (`CP/data/ews.sqlite`) | Run history and step status, a copy of the customer/loan/monthly master data downloaded from z/OS, predictions with SHAP values | **Serving cache** for the dashboard, so pages load instantly and still work if the mainframe is offline. See [BACKEND_AND_DATABASE.md](BACKEND_AND_DATABASE.md). |
+| **SQLite** (`CP/data/ews.sqlite`) | Run history and step status, a copy of the customer/loan/monthly master data downloaded from z/OS, predictions with SHAP values | **Serving cache** for the dashboard, so pages load instantly and still work if the mainframe is offline. See [BACKEND_AND_DATABASE.md](../earlier_python_implementation/docs/BACKEND_AND_DATABASE.md). |
 
 On z/OS the batch data is QSAM sequential files and the code is in PDS-E libraries; two **VSAM KSDS** clusters keyed by customer ID (`CUSTKSDS`, `SCORKSDS`) give keyed access to one customer. No DB2. See [MAINFRAME_DATASETS.md](MAINFRAME_DATASETS.md#35-vsam-clusters-ksds-key--customer-id).
 
@@ -62,7 +62,7 @@ User clicks "Run batch & score" (as-of 2026-09-30)
 │       STEP060 COBOL EWSVLOAN  LOAN.SRT → LOAN.VALID, bad → REJECTS (L01-L09)
 │       STEP070 COBOL EWSMATCH  4-file match → FEATURES (+ EXCEPT M01-M05)
 │       STEP080 DFSORT        FEATURES → FEATCSV (CSV, variable length)
-│       STEP090 REXX EWSRECON reconcile all counts → RUNCTL (STATUS=OK|OUT_OF_BALANCE)
+│       STEP090 COBOL EWSRECON reconcile all counts → RUNCTL (STATUS=OK|OUT_OF_BALANCE)
 ├─2  backend reads step return codes from the JESYSMSG spool (IEF142I lines)
 ├─3  download: FEATCSV, RUNCTL, REJECTS, EXCEPT; refuses to continue unless STATUS=OK
 ├─4  download: CUST.VALID, LOAN.VALID, TXN.SRT → SQLite (names, loans, history for the UI)
@@ -73,11 +73,11 @@ User clicks "Run batch & score" (as-of 2026-09-30)
 └─8  download RISKRPT → shown in the dashboard's Reports page
 ```
 
-Every arrow that touches z/OS is one z/OSMF REST call made by `pipeline/zos.py`; see [MAINFRAME_CONNECTION.md](MAINFRAME_CONNECTION.md) for the exact requests.
+Every arrow that touches z/OS is one z/OSMF REST call made by `earlier_python_implementation/pipeline/zos.py`; see [MAINFRAME_CONNECTION.md](../earlier_python_implementation/docs/MAINFRAME_CONNECTION.md) for the exact requests.
 
 ## 4. Training flow
 
-"Train model" runs the same EWSBATCH job four times with `MODE=TRAIN` and as-of dates 2025-09-30, 2025-12-31, 2026-03-31 and 2026-06-30. In TRAIN mode, EWSMATCH also writes the **label**: whether the customer had a missed or bounced EMI, or one 30+ days late, in the 90 days *after* the as-of date. The four CSVs are concatenated and the model is trained with a time-based split (see [ML_MODEL.md](ML_MODEL.md)). The labels are therefore produced by the same COBOL logic, from the same system of record, as the features.
+"Train model" runs the same EWSBATCH job four times with `MODE=TRAIN` and as-of dates 2025-09-30, 2025-12-31, 2026-03-31 and 2026-06-30. In TRAIN mode, EWSMATCH also writes the **label**: whether the customer had a missed or bounced EMI, or one 30+ days late, in the 90 days *after* the as-of date. The four CSVs are concatenated and the model is trained with a time-based split (see [ML_MODEL.md](../earlier_python_implementation/docs/ML_MODEL.md)). The labels are therefore produced by the same COBOL logic, from the same system of record, as the features.
 
 ## 5. Design decisions
 
@@ -92,7 +92,7 @@ Every arrow that touches z/OS is one z/OSMF REST call made by `pipeline/zos.py`;
 | One action at a time | All runs share the same `EWS.*` data sets; a second run would overwrite the first. |
 | Display (zoned) numerics in every file that crosses the boundary | z/OSMF text-mode transfer converts ASCII ⇄ EBCDIC byte by byte. Packed decimal (COMP-3) would be corrupted, so COMP-3 is used only inside COBOL working storage. |
 | COBOL writes numeric-edited features, DFSORT builds the CSV | No numeric conversion is needed in DFSORT, and the fixed record stays human-readable on the mainframe. |
-| A Python reference implementation of the COBOL rules (`ml/features_ref.py`) | Lets the mainframe output be verified field by field (golden test) and the ML be developed offline. |
+| A Python reference implementation of the COBOL rules (`earlier_python_implementation/ml/features_ref.py`) | Lets the mainframe output be verified field by field (golden test) and the ML be developed offline. |
 | XGBoost + SHAP, not an LLM | The old project asked an LLM for a probability. A trained classifier has measurable accuracy and SHAP gives exact, additive explanations. |
 | SQLite instead of MongoDB/Elasticsearch/Kafka | One scoring batch per run does not need a cluster. The previous 11 containers (~11.5 GB RAM) became 2 processes (<1 GB). |
 

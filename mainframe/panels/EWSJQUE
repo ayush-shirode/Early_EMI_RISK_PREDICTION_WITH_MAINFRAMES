@@ -1,0 +1,23 @@
+)ATTR DEFAULT(%+_)
+  % TYPE(TEXT)   INTENS(HIGH) COLOR(WHITE)
+  + TYPE(TEXT)   INTENS(LOW)  COLOR(TURQ)
+  _ TYPE(INPUT)  INTENS(HIGH) COLOR(GREEN) CAPS(ON)
+  @ TYPE(OUTPUT) INTENS(LOW)  COLOR(WHITE)
+  # TYPE(OUTPUT) INTENS(HIGH) COLOR(YELLOW)
+)BODY EXPAND(\\)
+%EWSJQUE -\-\- SDSF JOB QUEUE (EWS) -\-\- &ZSYSID
+%COMMAND ===>_ZCMD                                         %SCROLL ===>_ZSCR +
++  Filter: PRE=#JPRE     + OWNER=#JOWN     +    (Commands: %PRE x+, %OWNER x+)
++  Line commands: %S+=Steps & Spool   %P+=Purge Job   %J+=SDSF Native
+%
+%Cmd Jobname  JobID    Owner    Queue     C RetCode      Phase
+%--- -------- -------- -------- --------- - ------------ ----------------
+)MODEL
+_Z  #JNAME   @JID     @JOWNER  @JQUEUE   @C#JRC         @JPHASE
+)INIT
+  .HELP = EWSTUTOR
+  .ZVARS = '(ZSEL)'
+  &ZSEL = ' '
+)PROC
+  VER(&ZSEL,LIST,S,P,J,' ')
+)END

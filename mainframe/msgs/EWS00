@@ -1,0 +1,8 @@
+EWS000 'INVALID OPTION' .ALARM=YES
+'Valid options are 0-9, A or X, =N to jump, TSO cmd or /console cmd.'
+
+EWS001 'PROFILE SAVED' .ALARM=NO
+'EWS configuration (&EWSHLQ, AS-OF &EWSASOF) saved in ISPF profile.'
+
+EWS002 'INVALID CUSTOMER ID' .ALARM=YES
+'Customer ID must be 8 alphanumeric characters, e.g. CUST0166.'

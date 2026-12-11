@@ -118,9 +118,12 @@ test-results/
 __pycache__/
 *.pyc
 .venv/
-ml/artifacts/
+earlier_python_implementation/ml/artifacts/
 data/
 *.sqlite*
 *.db
 .pytest_cache/
 tsconfig.tsbuildinfo
+
+# Next.js build output
+.next/

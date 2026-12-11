@@ -1,0 +1,41 @@
+/* REXX ************************************************************/
+/* EWSSTART - LAUNCH THE NATIVE ISPF EWS OPERATOR CONSOLE          */
+/*   ALLOCATES EWS.PANELS, MSGS, SKELS, TABLES, LOAD VIA LIBDEF    */
+/*   OPTION 9 BUILDS AND RUNS THE SIMULATED BANK, OPTION A SHOWS   */
+/*   THE ALERTS. NOTHING OUTSIDE Z/OS IS NEEDED.                   */
+/*   AND EWS.REXX VIA ALTLIB SO NO LOGON PROC CHANGE IS NEEDED.    */
+/*   RUN FROM TSO READY OR ISPF 6:  EX 'Z72230.EWS.REXX(EWSSTART)' */
+/*******************************************************************/
+address ISPEXEC
+"CONTROL ERRORS RETURN"
+hlq = userid()
+ews = hlq".EWS"
+
+"LIBDEF ISPPLIB DATASET ID('"ews".PANELS') STACK"
+if rc <> 0 then say "EWSSTART WARN LIBDEF ISPPLIB RC="rc
+"LIBDEF ISPMLIB DATASET ID('"ews".MSGS')   STACK"
+if rc <> 0 then say "EWSSTART WARN LIBDEF ISPMLIB RC="rc
+"LIBDEF ISPSLIB DATASET ID('"ews".SKELS')  STACK"
+if rc <> 0 then say "EWSSTART WARN LIBDEF ISPSLIB RC="rc
+"LIBDEF ISPTLIB DATASET ID('"ews".TABLES') STACK"
+"LIBDEF ISPLLIB DATASET ID('"hlq".LOAD')   STACK"
+
+address TSO "ALTLIB ACTIVATE APPLICATION(EXEC) DATASET('"ews".REXX')"
+
+"VGET (EWSHLQ EWSASOF EWSMODE EWSJCLS EWSLAST) PROFILE"
+if ewshlq  = "" then ewshlq  = ews
+if ewsasof = "" then ewsasof = "20260930"
+if ewsmode = "" then ewsmode = "SCORE"
+if ewsjcls = "" then ewsjcls = "7"
+if ewslast = "" then ewslast = "NONE"
+"VPUT (EWSHLQ EWSASOF EWSMODE EWSJCLS EWSLAST) PROFILE"
+
+"SELECT PANEL(EWSPRIM) NEWAPPL(EWS) PASSLIB"
+
+address TSO "ALTLIB DEACTIVATE APPLICATION(EXEC)"
+"LIBDEF ISPLLIB"
+"LIBDEF ISPTLIB"
+"LIBDEF ISPSLIB"
+"LIBDEF ISPMLIB"
+"LIBDEF ISPPLIB"
+exit 0

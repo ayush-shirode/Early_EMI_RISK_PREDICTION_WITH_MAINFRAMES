@@ -1,0 +1,5 @@
+EWS050 'PROBE COMPLETE' .ALARM=NO
+'Capability probe done; results shown here and saved in PARMLIB(PROBE).'
+
+EWS051 'PROBE JOB SUBMITTED' .ALARM=NO
+'Probe checks done; batch probe &EWSJNAM submitted (&EWSMSG).'

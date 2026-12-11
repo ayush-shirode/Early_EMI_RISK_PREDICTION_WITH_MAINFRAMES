@@ -35,7 +35,7 @@ Symbols (sent as `X-IBM-JCL-Symbol-*` headers on the z/OSMF submit): `ASOFDT` = 
 | STEP060 | EWSVLOAN | `LOAN.SRT` → `LOAN.VALID`, bad → `REJECTS`, totals → `CTLTOT` | | 0 or 4 |
 | STEP070 | EWSMATCH | `CUST.VALID` + `LOAN.VALID` + `REPAY.SRT` + `TXN.SRT` → `FEATURES`, `EXCEPT`, `CTLTOT` | `PARM='&ASOFDT.&MODE'` | 0 or 4 |
 | STEP080 | DFSORT | `FEATURES` → `FEATCSV` | `CNTL(FEAT2CSV)` | 0 |
-| STEP090 | IKJEFT1B (TSO batch) | runs REXX `EWSRECON` over all files → `RUNCTL` | `PARM='%EWSRECON &ASOFDT &MODE'` | 0 (8 if out of balance) |
+| STEP090 | EWSRECON (COBOL) | reconciles all files → `RUNCTL` | `PARM='&ASOFDT &MODE'` | 0 (8 if out of balance, 16 file error) |
 
 Every step from STEP010 on is wrapped in `// IF (RC <= 4) THEN ... // ENDIF`. `RC` in a JCL `IF` is the highest return code of all steps so far, so after any step ends with RC ≥ 8 (or abends), all later steps are skipped (`IEF272I ... NOT EXECUTED`) and no features are produced. A typical successful run ends `CC 0004` because the synthetic data always contains a few bad records.
 
@@ -64,7 +64,7 @@ The second `OUTFIL` reformats each bad record into the 120-byte REJREC layout, s
 
 **SRTTXN** — the same pattern for account summaries (reason `S02`).
 
-**FEAT2CSV** — generated from `ml/layouts.py` (`feat2csv_control()`; a test checks the member equals the generated text):
+**FEAT2CSV** — generated from `earlier_python_implementation/ml/layouts.py` (`feat2csv_control()`; a test checks the member equals the generated text):
 ```
   OPTION COPY
   INREC BUILD=(1,8,C',',9,8,C',',17,1,C',',18,3,C',', ... ,145,1)
@@ -140,7 +140,7 @@ This is the classic sequential "match/merge" used in batch COBOL: no indexes, on
 * Windows: last 3 / 6 / 12 months before the as-of date.
 * **TRAIN mode only**: installments due in the 90 days after the as-of date set the label to 1 if missed, bounced or 30+ days late.
 
-**Features computed** (per customer; details in [ML_MODEL.md](ML_MODEL.md)): active loans, total EMI, EMI-to-income, longest remaining tenure, installments due in 12 months, late/missed/partial counts, EMI bounces, max and average days past due, DPD trend (last 3 vs previous 3 months), 3-month average/minimum balance and balance trend, savings-to-EMI, months without salary, debit-to-credit ratio, spending trend, credit-card utilisation. Ratios are computed with `COMPUTE ... ROUNDED` in packed decimal and clamped to the range of their edited PIC.
+**Features computed** (per customer; details in [ML_MODEL.md](../earlier_python_implementation/docs/ML_MODEL.md)): active loans, total EMI, EMI-to-income, longest remaining tenure, installments due in 12 months, late/missed/partial counts, EMI bounces, max and average days past due, DPD trend (last 3 vs previous 3 months), 3-month average/minimum balance and balance trend, savings-to-EMI, months without salary, debit-to-credit ratio, spending trend, credit-card utilisation. Ratios are computed with `COMPUTE ... ROUNDED` in packed decimal and clamped to the range of their edited PIC.
 
 **Exception codes:** M01 loan without valid customer, M02 repayment without valid loan, M03 account summary without valid customer, M04 invalid repayment date, M05 more than 20 loans for one customer.
 
@@ -148,11 +148,11 @@ This is the classic sequential "match/merge" used in batch COBOL: no indexes, on
 
 RC 0, or 4 when exceptions were written; 12 for a bad PARM; 16 for a file error.
 
-### 2.5 REXX exec EWSRECON — reconciliation
+### 2.5 COBOL program EWSRECON — reconciliation
 
-Runs under TSO in batch (`IKJEFT1B`, which passes the exec's return code back as the step RC). It:
+A plain batch step (it was a REXX exec run under `IKJEFT1B`; `RUNCTL` is unchanged). It:
 
-1. counts every input and intermediate file with `EXECIO 2000 DISKR` in a loop (so large files are not loaded into memory at once);
+1. counts every input and intermediate file by reading it (`RECORD CONTAINS 0`, so one program reads files of any LRECL);
 2. reads `REJECTS` and counts rejects per source file and per reason code;
 3. reads the `CTLTOT` totals written by the three COBOL programs;
 4. applies seven balancing rules:
@@ -165,7 +165,7 @@ Runs under TSO in batch (`IKJEFT1B`, which passes the exec's return code back as
 | CHK_REPAY | REPAYHST = REPAY.SRT + S01 rejects, and REPAY.SRT = records EWSMATCH read |
 | CHK_TXN | TXNSUMM = TXN.SRT + S02 rejects, and TXN.SRT = records EWSMATCH read |
 | CHK_MATCH | EWSMATCH read exactly the valid customers and valid loans |
-| CHK_VSAM | records in the KSDS `CUSTKSDS` = valid customers (EWSVCUST). `EXECIO` cannot read VSAM, so the count is `REC-TOTAL` from `LISTCAT ENTRIES(...) ALL`, trapped with `OUTTRAP` |
+| CHK_VSAM | records in the KSDS `CUSTKSDS` (DD `CUSTKS`, read sequentially) = valid customers (EWSVCUST) |
 | CHK_FEATURES | FEATURES records = written total = customers − closed − no loan − in default |
 
 5. writes all counts and checks as `KEY=VALUE` lines to `RUNCTL`, ending with `STATUS=OK` or `STATUS=OUT_OF_BALANCE` (RC 8).
@@ -235,7 +235,7 @@ The backend treats RC ≤ 4 as success for EWSBATCH and EWSCOMP and RC 0 for EWS
 ## 5. Changing the mainframe code
 
 1. Edit the file in `CP/mainframe/...` (keep COBOL code in columns 8–72, JCL/DFSORT lines ≤ 71 columns, ASCII only; `make test` checks this).
-2. If a record layout changes, change the copybook **and** `ml/layouts.py` (and `ml/features_ref.py` for rule changes). For FEATREC, regenerate the DFSORT member: `python -c "from ml.layouts import feat2csv_control; open('mainframe/sortcntl/FEAT2CSV','w').write(feat2csv_control())"`.
+2. If a record layout changes, change the copybook **and** `earlier_python_implementation/ml/layouts.py` (and `earlier_python_implementation/ml/features_ref.py` for rule changes). For FEATREC, regenerate the DFSORT member: `python -c "from ml.layouts import feat2csv_control; open('mainframe/sortcntl/FEAT2CSV','w').write(feat2csv_control())"`.
 3. In the dashboard: **Recompile COBOL** (copybooks + COBOL) or **Run setup again** (everything).
 4. Run a batch and `make test`: the golden test compares the new mainframe output with the Python rules.
 

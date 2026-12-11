@@ -1,0 +1,46 @@
+)ATTR DEFAULT(%+_)
+  % TYPE(TEXT)   INTENS(HIGH) COLOR(WHITE)
+  + TYPE(TEXT)   INTENS(LOW)  COLOR(TURQ)
+  _ TYPE(INPUT)  INTENS(HIGH) COLOR(GREEN) CAPS(ON)
+  # TYPE(INPUT)  INTENS(HIGH) COLOR(GREEN) CAPS(OFF)
+  @ TYPE(OUTPUT) INTENS(LOW)  COLOR(WHITE)
+)BODY EXPAND(\\)
+%EWSCFG -\-\- EWS CONFIGURATION & ALERT SETTINGS -\-\- &ZSYSID
+%COMMAND ===>_ZCMD                                                           +
+%--- ISPF PROFILE ------------------------------------------------------------
++  Project HLQ   ===>_EWSHLQ            + (e.g. Z72230.EWS)
++  Default AS-OF ===>_EWSASOF +  MODE ===>_EWSMODE+ Job class ===>_EWSJCLS+
+%--- ALERTS: &EWSHLQ..PARMLIB(ALERTCFG), READ BY THE BATCH JOBS -------------
++  Channels  Email (CSSMTP)===>_AEMAIL+ TSO SEND===>_ASEND+ Console===>_AWTO+
++  Safety    Send every mail to the test inbox (Y/N) ===>_AOVR+
++  Test inbox===>#ATO                                                    +
++  Mail from ===>#AFROM                                                  +
++  Tiers     HIGH from ===>_AHIGH +  MEDIUM from ===>_AMED  + (probability)
++  Rules     Jump ===>_AJUMP + Due in days ===>_ADUE+ Cool-down days===>_ACOOL+
++  RM userid ===>_ARM     + (blank = whoever submits the daily job)
++
++  Email stays queued in EWS.MAILOUT while Email = N. Option 1 (PROBE) shows
++  whether CSSMTP runs on this system. ENTER saves, F3 cancels.
+)INIT
+  .HELP = EWSTUTOR
+  .CURSOR = EWSHLQ
+  IF (&EWSJCLS = ' ')
+    &EWSJCLS = '7'
+  IF (&EWSMODE = ' ')
+    &EWSMODE = 'SCORE'
+)PROC
+  VER(&EWSHLQ,NB,DSNAME)
+  VER(&EWSASOF,NB,NUM)
+  VER(&EWSASOF,LEN,EQ,8)
+  VER(&EWSMODE,NB,LIST,SCORE,TRAIN)
+  VER(&EWSJCLS,NB,INCLUDE,ALPHA,NUM)
+  VER(&AEMAIL,NB,LIST,Y,N)
+  VER(&ASEND,NB,LIST,Y,N)
+  VER(&AWTO,NB,LIST,Y,N)
+  VER(&AOVR,NB,LIST,Y,N)
+  VER(&AHIGH,NB,ENUM)
+  VER(&AMED,NB,ENUM)
+  VER(&AJUMP,NB,ENUM)
+  VER(&ADUE,NB,NUM)
+  VER(&ACOOL,NB,NUM)
+)END

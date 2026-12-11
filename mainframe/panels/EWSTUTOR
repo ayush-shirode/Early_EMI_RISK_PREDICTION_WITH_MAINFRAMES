@@ -1,0 +1,27 @@
+)ATTR DEFAULT(%+_)
+  % TYPE(TEXT)   INTENS(HIGH) COLOR(WHITE)
+  + TYPE(TEXT)   INTENS(LOW)  COLOR(TURQ)
+  @ TYPE(OUTPUT) INTENS(LOW)  COLOR(WHITE)
+)BODY EXPAND(\\)
+%EWSTUTOR -\-\- EWS ISPF APPLICATION HELP -\-\- &ZSYSID
+%COMMAND ===>_ZCMD                                                           +
++  Early Warning System, run entirely on z/OS: a simulated bank (COBOL),
++  DFSORT/COBOL feature batch, a COBOL logistic regression model, VSAM, and
++  alerts by TSO SEND, console WTO and an email outbox for CSSMTP.
++  %Start:+ 9 INIT (new bank), 9 TRAIN (model), 9 RUN (days), then A (alerts)
++  %Keys :+ F1 help  F3 back  F7/F8 scroll  =N jump to option N  =X exit
++  %Options:+
++    0 CONFIG   HLQ, job class, alert channels, thresholds -> ALERTCFG
++    1 SYSTEM   Libraries, data sets, capability probe (PROBE, PROBEJ, DEFS)
++    2 DSLIST   List EWS.* data sets (B=Browse, E=Edit, C=Count, I=Info)
++    3 SDSF     EWS* jobs, step return codes, spool, purge
++    4 PIPELINE COMPILE, BATCH, TRAIN, REPORT, DAY
++    5 SYSLOG   EWS operator log or z/OS SYSLOG (ERR / ALL filters)
++    6 COMMAND  TSO <cmd>, /<console cmd>, or USS shell commands
++    7 REPORTS  RUNCTL reconciliation, REJECTS, EXCEPT, RISKRPT
++    8 VSAM     CUSTKSDS, SCORKSDS, ALERTKS statistics and keyed lookup
++    9 SIMULATE Clock, model, tiers; INIT TRAIN RUN DAY SCEN EVENTS REPORT
++    A ALERTS   TODAY/ALL/HIGH/QUEUED; V view mail, S send to RM, C customer
+)INIT
+)PROC
+)END

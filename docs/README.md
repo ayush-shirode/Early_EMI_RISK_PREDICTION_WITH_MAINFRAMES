@@ -4,16 +4,19 @@ This folder documents what was built in `CP/`, how its parts connect, and how to
 
 | Document | What it answers |
 |---|---|
+| [MAINFRAME_NATIVE.md](MAINFRAME_NATIVE.md) | **Mainframe-native EWS**: simulated bank, COBOL model, alerts (TSO SEND, WTO, CSSMTP outbox), ISPF options 9 and A, installer, IVP |
+| [MAINFRAME_NATIVE_PLAN.md](MAINFRAME_NATIVE_PLAN.md) | The plan for the mainframe-native version and its progress |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | What the components are, how data flows end to end, and why it is built this way |
-| [MAINFRAME_CONNECTION.md](MAINFRAME_CONNECTION.md) | **How the software connects to the mainframe**: our z/OSMF REST client, the SSH channel and the z/OS agent, credentials, every call that is made |
+| [MAINFRAME_CONNECTION.md](../earlier_python_implementation/docs/MAINFRAME_CONNECTION.md) | **How the software connects to the mainframe**: our z/OSMF REST client, the SSH channel and the z/OS agent, credentials, every call that is made |
 | [MAINFRAME_DATASETS.md](MAINFRAME_DATASETS.md) | **What kind of "database" is used on z/OS**: data set organisations, every data set, record layouts byte by byte, encoding |
 | [BATCH_JOBS.md](BATCH_JOBS.md) | The JCL jobs and every step: DFSORT/ICETOOL, the four COBOL programs, the REXX exec, return codes, reason codes |
-| [ML_MODEL.md](ML_MODEL.md) | Features, labels, training, evaluation, SHAP explanations and scoring |
-| [BACKEND_AND_DATABASE.md](BACKEND_AND_DATABASE.md) | The FastAPI backend, the action runner, the local SQLite database and the full API reference |
-| [FRONTEND.md](FRONTEND.md) | The Next.js dashboard: pages, what each shows, which API it calls |
-| [TUI.md](TUI.md) | The operator console: 3270-style terminal UI, every panel, commands, message IDs |
-| [TUI_DEMO.md](TUI_DEMO.md) | **Operator console demo**: the 10 options in one line each, and a step-by-step demo script |
-| [DEMO.md](DEMO.md) | **Step-by-step demo**: preparation, a timed click-by-click script with talking points, expected results, fallback plan, likely questions |
+| [ML_MODEL.md](../earlier_python_implementation/docs/ML_MODEL.md) | Features, labels, training, evaluation, SHAP explanations and scoring |
+| [BACKEND_AND_DATABASE.md](../earlier_python_implementation/docs/BACKEND_AND_DATABASE.md) | The FastAPI backend, the action runner, the local SQLite database and the full API reference |
+| [FRONTEND.md](../earlier_python_implementation/docs/FRONTEND.md) | The Next.js dashboard: pages, what each shows, which API it calls |
+| [TUI.md](../earlier_python_implementation/docs/TUI.md) | The operator console: 3270-style terminal UI, every panel, commands, message IDs |
+| [ISPF_PANELS.md](ISPF_PANELS.md) | **Native z/OS ISPF panels**: complete replacement for the Python TUI (`EWS.PANELS`, `MSGS`, `SKELS`, `REXX`, `EWSKSDSV`) with file-by-file reference |
+| [TUI_DEMO.md](../earlier_python_implementation/docs/TUI_DEMO.md) | **Operator console demo**: the 10 options in one line each, and a step-by-step demo script |
+| [DEMO.md](../earlier_python_implementation/docs/DEMO.md) | **Step-by-step demo**: preparation, a timed click-by-click script with talking points, expected results, fallback plan, likely questions |
 | [OPERATIONS.md](OPERATIONS.md) | Install, run, test, troubleshooting, security |
 | [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | The original plan, with notes on where the implementation differs |
 

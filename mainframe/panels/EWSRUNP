@@ -1,0 +1,16 @@
+)ATTR DEFAULT(%+_)
+  % TYPE(TEXT)   INTENS(HIGH) COLOR(WHITE)
+  + TYPE(TEXT)   INTENS(LOW)  COLOR(TURQ)
+  @ TYPE(OUTPUT) INTENS(LOW)  COLOR(WHITE)
+  # TYPE(OUTPUT) INTENS(HIGH) COLOR(YELLOW)
+)BODY WINDOW(62,8) EXPAND(\\)
+%EWSRUNP -\-\- SIMULATION RUNNING -\-\-
++
++  Day     :#RNOW +of#RTOT + Simulated date:#RDATE   +
++  Job     :@RJOB    +@RJID    +
++  Status  :@RSTAT                                          +
++
++  One EWSDAILY batch job per day; this window updates itself.
+)INIT
+)PROC
+)END

@@ -31,12 +31,13 @@ Then use Dashboard, Customers, AI Analysis, and Mainframe → Reports.
 
 ## 4. Demo
 
-See [DEMO.md](DEMO.md) for the full click-by-click demo script, expected results and likely questions.
+See [DEMO.md](../earlier_python_implementation/docs/DEMO.md) for the full click-by-click demo script, expected results and likely questions.
 
 ## 5. Tests
 
 ```bash
-make test        # = .venv/bin/python -m pytest -q tests
+make test          # static checks of the mainframe-native sources (pytest -q tests)
+make test-earlier  # tests of earlier_python_implementation/
 ```
 
 | File | What it proves |
@@ -65,11 +66,11 @@ Current result: 45 passed (the golden test included).
 | `... abended S0C7` | a COBOL program read non-numeric data in a numeric field; check the generator/layout change you made and `make test` |
 | `EWSRECON reports the batch is out of balance (CHK_...)` | record counts do not add up; open the run's RUNCTL panel to see which check failed |
 | `Upload of X was cut off by the server` | the Z Xplore network filter rejected the file's content (looks like SQL injection); reword literal text such as `SELECT ...` next to `' NAME='` strings |
-| `Dynamic allocation Error - SMS or ACS services returned an error` | allocation too large or in cylinders; sizes in `pipeline/config.py` and the JCL are in tracks |
+| `Dynamic allocation Error - SMS or ACS services returned an error` | allocation too large or in cylinders; sizes in `earlier_python_implementation/pipeline/config.py` and the JCL are in tracks |
 | `No trained model yet` | run **Train model** first |
 | Dashboard shows old numbers | click Refresh, or the run did not finish (check Batch runs) |
 
-Logs: the run page shows each step's error; the full Python traceback is in `data/runs/<id>/error.txt`; every downloaded file is in the same folder.
+Logs: the run page shows each step's error; the full Python traceback is in `earlier_python_implementation/data/runs/<id>/error.txt`; every downloaded file is in the same folder.
 
 ## 7. Security notes
 
@@ -78,7 +79,7 @@ Logs: the run page shows each step's error; the full Python traceback is in `dat
 * The operator console acts with the user's full z/OS authority (its command shell is a real shell). It runs locally, in the user's own terminal.
 * The backend binds to 127.0.0.1. The API exposes eight fixed actions with validated parameters; data set names are built server-side; previews are limited to `HLQ.EWS.*`; job IDs are pattern-checked.
 * Only synthetic data is uploaded to Z Xplore, a shared IBM education system.
-* `data/` (local database, downloaded files) and `ml/artifacts/` are git-ignored.
+* `earlier_python_implementation/data/` (local database, downloaded files) and `earlier_python_implementation/ml/artifacts/` are git-ignored.
 
 ## 8. Clean up
 

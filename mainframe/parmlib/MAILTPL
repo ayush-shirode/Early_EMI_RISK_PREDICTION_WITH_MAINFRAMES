@@ -1,0 +1,35 @@
+* EWS.PARMLIB(MAILTPL) - ALERT MESSAGE TEMPLATES FOR EWSALERT
+* COLS 1-4 ALERT TYPE (ESC / DUE / MISS), COL 6 S=SUBJECT B=BODY LINE
+* COLS 8-80 TEXT. VARIABLES: &NAME &CUST &LOAN &AMOUNT &DUEDATE
+* &TIER &PROB &REASON &BANK. CUSTOMER TEXT STAYS CALM AND HELPFUL.
+*--+----1----+----2----+----3----+----4----+----5----+----6----+----7--
+ESC  S We are here to help with your loan repayments
+ESC  B Dear &NAME,
+ESC  B
+ESC  B We review accounts regularly so we can offer help early. Recent
+ESC  B activity on your account suggests your EMIs may be harder to
+ESC  B manage in the coming months (&REASON).
+ESC  B
+ESC  B You may be eligible for options such as a changed EMI date, a
+ESC  B longer tenure or a short payment holiday. Please reply to this
+ESC  B mail or call your branch to talk to us. No action is taken on
+ESC  B your account without your agreement.
+ESC  B
+ESC  B Regards,
+ESC  B &BANK
+DUE  S Reminder: EMI of INR &AMOUNT due on &DUEDATE
+DUE  B Dear &NAME,
+DUE  B
+DUE  B This is a friendly reminder that the EMI of INR &AMOUNT for
+DUE  B loan &LOAN is due on &DUEDATE. Please keep enough balance in
+DUE  B your account so the auto-debit goes through.
+DUE  B
+DUE  B If this date is difficult for you, contact us before the due
+DUE  B date and we will look at the options together.
+DUE  B
+DUE  B Regards,
+DUE  B &BANK
+MISS S EWS: customer &CUST missed EMI on loan &LOAN
+MISS B Customer &CUST (&NAME) missed the EMI of INR &AMOUNT on loan
+MISS B &LOAN due &DUEDATE. Risk tier &TIER, probability &PROB.
+MISS B Main reason: &REASON. Please contact the customer.

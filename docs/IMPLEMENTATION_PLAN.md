@@ -15,8 +15,8 @@
 > | IDCAMS `DELETE` to clean up | IEFBR14 with `DISP=(MOD,DELETE,DELETE)`, which needs no in-stream symbols |
 > | Allocations in cylinders | Tracks only: SMS on Z Xplore rejects CYL allocations |
 > | `RUNCTL` as one FB 200 record | One `KEY=VALUE` per line in FB 80 (easier to read and parse) |
-> | Backend in `ml/api.py`; `run_pipeline.py`, `setup_mainframe.py` | `api/main.py`; `pipeline/actions.py` + `pipeline/runner.py` (the UI actions), `pipeline/cli.py` for debugging |
-> | Validation ROC-AUC ≥ 0.80 target | 0.825 (XGBoost), 0.823 (logistic-regression baseline); see [ML_MODEL.md](ML_MODEL.md) |
+> | Backend in `earlier_python_implementation/ml/api.py`; `run_pipeline.py`, `setup_mainframe.py` | `earlier_python_implementation/api/main.py`; `earlier_python_implementation/pipeline/actions.py` + `earlier_python_implementation/pipeline/runner.py` (the UI actions), `earlier_python_implementation/pipeline/cli.py` for debugging |
+> | Validation ROC-AUC ≥ 0.80 target | 0.825 (XGBoost), 0.823 (logistic-regression baseline); see [ML_MODEL.md](../earlier_python_implementation/docs/ML_MODEL.md) |
 > | Calibrated with `CalibratedClassifierCV` | Not needed: the regularised XGBoost has a Brier score of 0.068 on the held-out snapshot |
 > | Dashboard page `/mainframe/setup`, `/mainframe/data` | Merged into the `/mainframe` overview checklist; the data set browser is `/mainframe/datasets` |
 > | Default 2,000 customers | 1,500 (≈ 77k records), adjustable 200–3,000 in the UI |
@@ -44,14 +44,14 @@ The mainframe is the **system of record**. Customer, loan, repayment and account
 | Old component (`EDI_SEM_4_Final`) | Decision | Reason |
 |---|---|---|
 | `services/dashboard` (Next.js 14, Tailwind, Recharts) | **Reused**, copied to `CP/dashboard` | The UI is complete: risk gauge, SHAP waterfall, customer list, comparison, EMI forecast. Only its data source changes. |
-| `dashboard/src/components/*` | Reused as is | `RiskGauge`, `ShapWaterfallChart`, `FeatureDetailTable`, `SpendTrendChart`, `AlertTimeline`, `SuggestionCards`, `ModelMetaCard` all keep working once fed real data. |
-| `dashboard/src/lib/customers.ts` (5 hard-coded customers) | **Replaced** by API data | Customers now come from mainframe output that the model has scored. |
-| `dashboard/src/lib/shap.ts` (hand-written fake SHAP) | **Replaced** by real SHAP values from the model | Keep the `ShapFeature` / `ShapResult` types so the components don't change. |
-| `dashboard/src/lib/mongodb.ts` + `/api/risk`, `/api/alerts`, `/api/trends` | **Rewritten** as thin proxies to the Python API | Same routes, so `useRiskPolling` keeps working. |
+| `earlier_python_implementation/dashboard/src/components/*` | Reused as is | `RiskGauge`, `ShapWaterfallChart`, `FeatureDetailTable`, `SpendTrendChart`, `AlertTimeline`, `SuggestionCards`, `ModelMetaCard` all keep working once fed real data. |
+| `earlier_python_implementation/dashboard/src/lib/customers.ts` (5 hard-coded customers) | **Replaced** by API data | Customers now come from mainframe output that the model has scored. |
+| `earlier_python_implementation/dashboard/src/lib/shap.ts` (hand-written fake SHAP) | **Replaced** by real SHAP values from the model | Keep the `ShapFeature` / `ShapResult` types so the components don't change. |
+| `earlier_python_implementation/dashboard/src/lib/mongodb.ts` + `/api/risk`, `/api/alerts`, `/api/trends` | **Rewritten** as thin proxies to the Python API | Same routes, so `useRiskPolling` keeps working. |
 | `services/ai-engine` (Ollama LLM "prediction") | **Dropped** | An LLM guess isn't a trained, measurable classifier. It's replaced by XGBoost + Logistic Regression with real metrics (ROC-AUC, PR-AUC, recall). |
 | `services/plaid-ingestion`, Kafka, Logstash, Elasticsearch, Kibana | **Dropped** | Ingestion is now mainframe batch data sets, not a US banking API stream. |
 | MongoDB + `packages/db` | **Dropped**, replaced by SQLite | One file, no container. Enough for one batch run per day. |
-| `services/scheduler` (cron, email alerts) | Logic moves to `pipeline/` | The "Run batch" action (`pipeline/actions.py`) replaces the nightly rescore. The mock-email pattern from `scheduler/src/notify/email.ts` can be ported later for High-tier alerts (optional). |
+| `services/scheduler` (cron, email alerts) | Logic moves to `earlier_python_implementation/pipeline/` | The "Run batch" action (`earlier_python_implementation/pipeline/actions.py`) replaces the nightly rescore. The mock-email pattern from `scheduler/src/notify/email.ts` can be ported later for High-tier alerts (optional). |
 
 Effect: 11 Docker containers using ~11.5 GB of RAM become **two local processes** (FastAPI + Next.js) using under 1 GB, plus the remote mainframe.
 
@@ -325,7 +325,7 @@ zowe zos-files download data-set Z72230.EWS.RUNCTL  -f pipeline/runs/<run>/runct
 zowe zos-jobs list spool-files-by-jobid <JOBID> --rfj     # per-step RCs for the dashboard
 ```
 
-`pipeline/zowe.py` calls these with `subprocess`, always adds `--rfj`, parses the JSON, and raises a clear error that includes the job ID and the failing step. Every run saves its job ID, step RCs, RUNCTL counts and downloaded files under `pipeline/runs/<run-id>/` and in SQLite, so the UI can show any past run.
+`earlier_python_implementation/pipeline/zowe.py` calls these with `subprocess`, always adds `--rfj`, parses the JSON, and raises a clear error that includes the job ID and the failing step. Every run saves its job ID, step RCs, RUNCTL counts and downloaded files under `earlier_python_implementation/pipeline/runs/<run-id>/` and in SQLite, so the UI can show any past run.
 
 ### 7.5 Zowe Explorer (optional)
 Not needed to use the software. It's still handy while *developing* COBOL/JCL (syntax checking with Z Open Editor, ad-hoc spool browsing). Everything it shows is also available in the Control Center.
@@ -339,19 +339,19 @@ Not needed to use the software. It's still handy while *developing* COBOL/JCL (s
 | Baseline | Logistic Regression (scaled features, `class_weight="balanced"`), easy to explain in a viva |
 | Main model | XGBoost (`scale_pos_weight` for imbalance); fallback to sklearn `HistGradientBoostingClassifier` if XGBoost is a problem |
 | Calibration | `CalibratedClassifierCV` (isotonic) so "56%" really means ~56% |
-| Metrics | ROC-AUC, PR-AUC, recall and precision of the High tier, Brier score, confusion matrix → `ml/artifacts/metrics.json` (shown in `ModelMetaCard`) |
+| Metrics | ROC-AUC, PR-AUC, recall and precision of the High tier, Brier score, confusion matrix → `earlier_python_implementation/ml/artifacts/metrics.json` (shown in `ModelMetaCard`) |
 | Explainability | `shap.TreeExplainer`: per-customer top contributing features, and global mean \|SHAP\| importance |
 | Tiers | Low < 30%, Medium 30–60%, High ≥ 60% (defaults; adjust on validation so High tier precision ≥ ~60%) |
 | Actions | Low → monitor; Medium → review patterns + pre-due reminder; High → early intervention call / restructuring / payment-holiday review |
 | Reasoning text | Template built from the top 3 SHAP factors, e.g. *"High risk mainly because 2 EMIs bounced in the last 6 months and balance fell 38% over 3 months."* This replaces the old LLM text, so it's deterministic and traceable. |
 
-**Synthetic data generator (`ml/generate_data.py`)**: seeded and reproducible. Each customer has a hidden "stress" process (income shock, spending rising, balance draining) that starts **months before** misses occur, so real early-warning signals exist for the model to learn. It also injects about 1–2% bad records (non-numeric amounts, invalid dates, duplicate IDs, orphan loans) so that DFSORT/COBOL validation has something to catch and the reject report isn't empty. A unit test checks that the generated widths match every copybook LRECL.
+**Synthetic data generator (`earlier_python_implementation/ml/generate_data.py`)**: seeded and reproducible. Each customer has a hidden "stress" process (income shock, spending rising, balance draining) that starts **months before** misses occur, so real early-warning signals exist for the model to learn. It also injects about 1–2% bad records (non-numeric amounts, invalid dates, duplicate IDs, orphan loans) so that DFSORT/COBOL validation has something to catch and the reject report isn't empty. A unit test checks that the generated widths match every copybook LRECL.
 
 *Optional extension:* map a public dataset (e.g. Kaggle "Give Me Some Credit") onto `CUSTREC`/`TXNREC` to show the pipeline on non-synthetic distributions.
 
 ---
 
-## 9. Serving layer (`ml/api.py`, FastAPI on :8000, SQLite)
+## 9. Serving layer (`earlier_python_implementation/ml/api.py`, FastAPI on :8000, SQLite)
 
 | Endpoint | Used by dashboard |
 |---|---|
@@ -399,9 +399,9 @@ Each phase ends with something that can be run and checked.
 
 | # | Phase | Deliverables | Done when |
 |---|---|---|---|
-| 0 | Setup | `CP/` skeleton ✅, dashboard copied ✅, `ml/requirements.txt`, Python venv, `npm install` in dashboard | Dashboard runs on :3000 with its old mock data |
-| 1 | Data contract | 7 copybooks, `ml/layouts.py`, `generate_data.py`, width tests | 500-customer files generated; every line has its exact LRECL |
-| 2 | Backend core + Zowe actions | `pipeline/zowe.py`, `config.py`, `runner.py`, `actions.py` (Test connection, Set up mainframe, Generate & upload data), FastAPI `/mainframe/*`, `/runs/*` | `curl POST /mainframe/actions setup` allocates the libraries, uploads the sources and compiles: run shows all steps ✓ and 4 load modules in `Z72230.LOAD` |
+| 0 | Setup | `CP/` skeleton ✅, dashboard copied ✅, `earlier_python_implementation/ml/requirements.txt`, Python venv, `npm install` in dashboard | Dashboard runs on :3000 with its old mock data |
+| 1 | Data contract | 7 copybooks, `earlier_python_implementation/ml/layouts.py`, `generate_data.py`, width tests | 500-customer files generated; every line has its exact LRECL |
+| 2 | Backend core + Zowe actions | `earlier_python_implementation/pipeline/zowe.py`, `config.py`, `runner.py`, `actions.py` (Test connection, Set up mainframe, Generate & upload data), FastAPI `/mainframe/*`, `/runs/*` | `curl POST /mainframe/actions setup` allocates the libraries, uploads the sources and compiles: run shows all steps ✓ and 4 load modules in `Z72230.LOAD` |
 | 3 | Mainframe batch programs | DFSORT cntl members, `EWSVCUST`, `EWSVLOAN`, `EWSMATCH`, `EWSRECON`, `EWSBATCH` + "Run batch" action | "Run batch" action on 500 customers: all steps RC ≤ 4, RUNCTL `status=OK`, injected bad records show up in REJECTS/EXCEPT, features downloaded |
 | 4 | Control Center UI | `/mainframe` pages (§10.7), `useRunPolling`, get-started wizard | From a fresh `Z72230.EWS.*` state, the whole setup → data → run sequence is done **only by clicking in the browser** |
 | 5 | Model | "Train model" action: 4 TRAIN runs at 2,000 customers, `train.py`, metrics, SHAP | Started from the UI; validation ROC-AUC ≥ 0.80, LR baseline beaten; metrics on `/mainframe/model` |
